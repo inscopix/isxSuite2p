@@ -22,13 +22,13 @@ def _init_plane_accumulators(dbs, nplanes, nchannels, file_count, ly, lx):
         dbs[j]["nframes"] = 0
 
 
-def _write_and_accumulate(db, frame_block, out_file, mean_key, ifile, count_frames):
+def _write_and_accumulate(db, frame_block, out_file, mean_key, ifile, count_frames, nblocks):
     """Write a frame block to binary output and accumulate its per-pixel sum."""
     if frame_block.shape[0] == 0:
         return
     frame_block = _coerce_frames_for_binary(frame_block)
     out_file.write(bytearray(frame_block))
-    db[mean_key] += frame_block.astype(np.float32).sum(axis=0)
+    db[mean_key] += frame_block.astype(np.float32).sum(axis=0) / nblocks
     if count_frames:
         db["nframes"] += frame_block.shape[0]
         db["nframes_per_folder"][ifile] += frame_block.shape[0]
@@ -187,6 +187,7 @@ def isxd_to_binary(dbs, settings, reg_file, reg_file_chan2):
                             mean_key="meanImg",
                             ifile=ifile,
                             count_frames=True,
+                            nblocks=len(iblocks),
                         )
                     else:
                         _write_and_accumulate(
@@ -196,6 +197,7 @@ def isxd_to_binary(dbs, settings, reg_file, reg_file_chan2):
                             mean_key="meanImg_chan2",
                             ifile=ifile,
                             count_frames=False,
+                            nblocks=len(iblocks),
                         )
             elif nchannels == 1:
                 # single-channel or multi-plane data
@@ -208,6 +210,7 @@ def isxd_to_binary(dbs, settings, reg_file, reg_file_chan2):
                         mean_key="meanImg",
                         ifile=ifile,
                         count_frames=True,
+                        nblocks=len(iblocks),
                     )
     _validate_initialized_state(has_initialized)
 
